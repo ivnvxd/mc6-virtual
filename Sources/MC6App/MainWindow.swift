@@ -21,8 +21,9 @@ struct MainWindow: View {
     var body: some View {
         content
             .modifier(WindowSize(compact: compact))
-            .toolbar { toolbar }
-            .toolbar(compact ? .hidden : .automatic, for: .windowToolbar)
+            // Compact mode has no toolbar items, so the window keeps a plain title bar. With `toolbar(.hidden, for:
+            // .windowToolbar)`, a build with the macOS 15 SDK hides the title bar too and leaves an empty band.
+            .toolbar { if !compact { toolbar } }
             // macOS 27 starts the toolbar background 5 pt left of the sidebar line, which shows as a step at the title.
             // Without the background the toolbar has the color of the content, so no edge shows.
             .toolbarBackground(.hidden, for: .windowToolbar)
