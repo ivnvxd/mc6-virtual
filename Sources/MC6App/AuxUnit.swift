@@ -73,10 +73,11 @@ struct AuxUnit: ViewModifier {
     /// almost the same tone: it starts at a faint edge and gets darker toward the floor.
     private var housing: some View {
         let outline = RoundedRectangle(cornerRadius: 14)
+        let top = AuxHousing(wing: Self.wing, gap: Self.gap, front: Self.front)
         return ZStack {
             // The seam: the dark gap between the unit and the panel.
             outline.fill(Color(white: 0.03))
-            AuxHousing()
+            top
                 .fill(
                     LinearGradient(colors: [Self.plastic.mix(white: 0.04), Self.plastic], startPoint: .top, endPoint: .bottom),
                     style: AuxHousing.fill)
@@ -99,7 +100,7 @@ struct AuxUnit: ViewModifier {
                             .frame(height: Self.face)
                     }
                 }
-                .clipShape(AuxHousing(), style: AuxHousing.fill)
+                .clipShape(top, style: AuxHousing.fill)
         }
         // The cut for the panel goes past the outline at the top and at the right.
         .clipShape(outline)
@@ -119,14 +120,18 @@ struct AuxUnit: ViewModifier {
 /// the panel at the distance of the seam, so the seam has one width all the way. Fill it with the even-odd rule.
 private struct AuxHousing: Shape {
     static let fill = FillStyle(eoFill: true)
+    // The sizes come as values: `path(in:)` is not on the main actor, and the constants of `AuxUnit` are.
+    let wing: CGFloat
+    let gap: CGFloat
+    let front: CGFloat
 
     func path(in rect: CGRect) -> Path {
         let radius: CGFloat = 14
         var path = Path(roundedRect: rect, cornerRadius: radius)
         let panel = CGRect(
-            x: rect.minX + AuxUnit.wing, y: rect.minY - AuxUnit.gap,
-            width: rect.width - AuxUnit.wing + AuxUnit.gap, height: rect.height - AuxUnit.front + AuxUnit.gap)
-        path.addRoundedRect(in: panel, cornerSize: CGSize(width: radius + AuxUnit.gap, height: radius + AuxUnit.gap))
+            x: rect.minX + wing, y: rect.minY - gap,
+            width: rect.width - wing + gap, height: rect.height - front + gap)
+        path.addRoundedRect(in: panel, cornerSize: CGSize(width: radius + gap, height: radius + gap))
         return path
     }
 }
