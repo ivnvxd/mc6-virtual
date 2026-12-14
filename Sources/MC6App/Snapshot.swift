@@ -10,6 +10,7 @@ import SwiftUI
 /// `held` is a bit mask by `Footswitch.rawValue` (A is 1, D is 8). `activity=1` draws the activity light bright.
 /// `transparent=1` leaves the area around the panel transparent, for example for a README image.
 /// `mode=0`, `1` or `2` is Dry Run, Live or Error, and `modelabel=1` prints the mode next to the light, as in compact mode.
+/// `aux=1` draws the L-Aux 7 unit around the panel.
 @MainActor
 enum Snapshot {
     /// Runs a snapshot if the environment asks for one. Returns the exit code, or nil to start the app.
@@ -49,6 +50,7 @@ enum Snapshot {
         var transparent = false
         var mode = Session.Mode.dryRun
         var modeLabel = false
+        var aux = false
         func check(_ range: Range<Int>, _ key: String, _ value: Int) throws {
             guard range.contains(value) else {
                 throw SnapshotError(text: "\(key)=\(value) is outside \(range.lowerBound) to \(range.upperBound - 1)")
@@ -83,6 +85,7 @@ enum Snapshot {
             case "transparent": transparent = value != 0
             case "mode": mode = [.dryRun, .live, .error(.budgetLimit(pointer: ""))][min(max(value, 0), 2)]
             case "modelabel": modeLabel = value != 0
+            case "aux": aux = value != 0
             default: throw SnapshotError(text: "unknown state key \(key)")
             }
         }
@@ -93,6 +96,7 @@ enum Snapshot {
             brightness: Double(brightness) / 100, held: held, longPress: .milliseconds(700), mode: ActivityMode(mode),
             modeLabel: modeLabel ? ModeText.label(mode) : nil, flash: flash,
             page: state.page, pageCount: backup.banks[state.bank].pageCount)
+            .modifier(AuxUnit(shown: aux))
         }
             .padding(24)
             .background(transparent ? Color.clear : Color(white: 0.93))

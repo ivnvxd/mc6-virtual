@@ -69,7 +69,14 @@ struct PanelView: View {
     var onDown: (Footswitch) -> Void = { _ in }
     var onUp: (Footswitch) -> Void = { _ in }
 
+    /// The width of a screen column.
     static let column: CGFloat = 200
+    /// The distance between two switches of a row: 75 mm of the 180 mm that the 640 points of the panel stand for.
+    /// As on the hardware, the switches stand wider apart than the screens, so the outer ones sit near the corners.
+    static let pitch: CGFloat = 267
+    /// From the side of the panel to the middle of an outer switch, 15 mm.
+    static let edge: CGFloat = inset + FootswitchView.size / 2
+    private static let inset: CGFloat = 15
     static let surface = Color(red: 0x2A / 255, green: 0x2C / 255, blue: 0x2F / 255)
     static let silkscreen = Color(red: 0xB9 / 255, green: 0xBC / 255, blue: 0xC0 / 255)
 
@@ -87,9 +94,10 @@ struct PanelView: View {
                 .overlay { printLines(("BANK DOWN", .bankDown), ("BANK UP", .bankUp)) }
         }
         .padding(.vertical, 26)
-        .padding(.horizontal, 20)
+        .padding(.horizontal, Self.inset)
         .overlay(alignment: .top) { pageDots.padding(.top, 10) }
-        .overlay(alignment: .topTrailing) { activityLight.padding(10) }
+        // A little above the ring of the right switch.
+        .overlay(alignment: .topTrailing) { activityLight.padding(.trailing, 10).padding(.top, 7) }
         .deviceSurface()
     }
 
@@ -116,13 +124,14 @@ struct PanelView: View {
     }
 
     private func row(_ buttons: [Footswitch]) -> some View {
-        HStack(spacing: 0) {
+        HStack(spacing: Self.pitch - FootswitchView.size) {
             ForEach(buttons, id: \.self) { button in
                 FootswitchView(
                     button: button, key: KeyCommand.footswitch(button).label(in: keys), isHeld: held.contains(button),
                     longPress: longPress,
+                    // The letter of the right switch is on its inner side, as on the hardware.
+                    labelLeading: button == buttons.last,
                     onDown: { onDown(button) }, onUp: { onUp(button) })
-                    .frame(width: Self.column)
             }
         }
     }
@@ -130,10 +139,8 @@ struct PanelView: View {
     /// The two print lines between the switches of a row: the hardware's two-switch combos.
     private func printLines(_ left: (String, NavigationStep), _ right: (String, NavigationStep)) -> some View {
         HStack(spacing: 0) {
-            Color.clear.frame(width: Self.column / 2)
             PrintLine(text: left.0, key: KeyCommand.navigate(left.1).label(in: keys), action: onNavigate.map { go in { go(left.1) } })
             PrintLine(text: right.0, key: KeyCommand.navigate(right.1).label(in: keys), action: onNavigate.map { go in { go(right.1) } })
-            Color.clear.frame(width: Self.column / 2)
         }
     }
 
@@ -206,7 +213,7 @@ private struct PrintLine: View {
         }
         .foregroundStyle(lit ? Color.white : PanelView.silkscreen)
         // From ring to ring: the line joins the two switches of the combo.
-        .frame(width: PanelView.column - 88)
+        .frame(width: PanelView.pitch - 88)
         .contentShape(Rectangle())
         .onHover { hovering.wrappedValue = $0 }
         .onTapGesture { action?() }
@@ -214,6 +221,6 @@ private struct PrintLine: View {
         .accessibilityLabel(Text(verbatim: text.capitalized))
         .accessibilityAddTraits(action == nil ? [] : .isButton)
         .accessibilityAction { action?() }
-        .frame(width: PanelView.column)
+        .frame(width: PanelView.pitch)
     }
 }

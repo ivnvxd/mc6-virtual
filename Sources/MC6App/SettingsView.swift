@@ -61,6 +61,15 @@ struct SettingsView: View {
                     Text("Off").tag(LetterChoice.off)
                 }
             }
+            Section {
+                Toggle("Show the L-Aux 7 aux switches", isOn: $preferences.showAux)
+            } header: {
+                Text("Aux switches")
+            } footer: {
+                Text("The seven switches have no function yet. The app does not read the Omniport settings of the backup.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             Section("Log") {
                 Picker("Keep entries", selection: $preferences.logLimit) {
                     ForEach(Self.logChoices, id: \.self) { Text(verbatim: $0.formatted()).tag($0) }

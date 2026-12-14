@@ -42,6 +42,8 @@ final class Preferences {
     /// Arm after the last backup opens at launch (V09).
     var startLive: Bool { didSet { save(startLive, "startLive") } }
     var keepOnTop: Bool { didSet { save(keepOnTop, "keepOnTop") } }
+    /// The L-Aux 7 aux switch unit shows around the panel.
+    var showAux: Bool { didSet { save(showAux, "showAux") } }
     /// Only the panel and the banners show, while a backup is loaded.
     var compact: Bool { didSet { save(compact, "compact") } }
     /// The panel zoom in percent, 70 to 150 in steps of 10.
@@ -82,6 +84,7 @@ final class Preferences {
         openLastAtLaunch = bool("openLastAtLaunch", true)
         startLive = bool("startLive", false)
         keepOnTop = bool("keepOnTop", false)
+        showAux = bool("showAux", false)
         compact = bool("compact", false)
         zoomPercent = int("zoomPercent", 100, Self.zoomRange)
         sentHeight = int("sentHeight", 200, Self.sentHeightRange)

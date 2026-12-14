@@ -147,6 +147,7 @@ Each change applies at once, except the port names. Settings has two tabs, Gener
 | Hold sweep time, 0 to 127 | 1000 ms | 300 to 3000 ms |
 | Screen brightness | from the backup | custom 30 to 100% |
 | Switch letters on screens | from the backup | on, off |
+| Show the L-Aux 7 aux switches | off | |
 | Keep log entries | 10,000 | 1,000 to 100,000 |
 | Port names | MC6 Virtual 1, MC6 Virtual 2 | applied at the next launch |
 | Open the last backup at launch | on | |
@@ -207,6 +208,7 @@ A file that is not an MC6 Pro All Banks backup does not load.
 - The app has no MIDI input and no MIDI Thru.
 - The key labels follow a US keyboard layout. The keys work on any layout.
 - Only expression input 1 has a pedal.
+- Settings can show a Pedalnetics L-Aux 7 around the panel: three switches at the left and four in front. The app only draws these switches. They run nothing, because the app does not read the Omniport settings of the backup.
 - The app has no Shift function, and it does not show Shift names or colors. A Preset Rename of a Shift name is skipped.
 - Of the bank messages, only Engage Preset On Enter Bank runs. On Exit Bank and the page events are skipped.
 - MIDI Clock Tap shows the tempo on screen 3, but the app sends no MIDI clock.

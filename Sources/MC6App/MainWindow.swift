@@ -112,6 +112,7 @@ struct MainWindow: View {
                 onNavigate: { session.navigate($0) },
                 onDown: { model.down($0, source: .mouse) },
                 onUp: { model.up($0, source: .mouse) })
+            .modifier(AuxUnit(shown: preferences.showAux))
             .onGeometryChange(for: CGSize.self, of: \.size) { panelSize.wrappedValue = $0 }
         }
     }

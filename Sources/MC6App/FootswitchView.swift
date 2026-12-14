@@ -8,15 +8,19 @@ struct FootswitchView: View {
     let key: String
     let isHeld: Bool
     let longPress: Duration
+    /// The letter and the key sit at the lower left, not at the lower right.
+    var labelLeading = false
     let onDown: () -> Void
     let onUp: () -> Void
+
+    /// The diameter of the ring around the switch.
+    static let size: CGFloat = 76
 
     /// The hold ring, 0 to 1. Plain `State` storage: with Command Line Tools the `@State` macro has no plugin.
     private let progress = State(initialValue: 0.0)
 
     var body: some View {
-        // The switch sits in the middle of its column, over the middle of its screen. Its letter and its key
-        // sit at its lower right, below the print line.
+        // The letter and the key of the switch sit at its lower right or lower left, below the print line.
         ZStack {
             Circle().fill(Color.black.opacity(0.22)).padding(3)
             Circle().stroke(Color.white.opacity(0.07), lineWidth: 4)
@@ -24,20 +28,22 @@ struct FootswitchView: View {
                 .trim(from: 0, to: progress.wrappedValue)
                 .stroke(Color.white.opacity(0.85), style: StrokeStyle(lineWidth: 4, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-            knob
+            SwitchKnob(isHeld: isHeld)
         }
-        .frame(width: 76, height: 76)
+        .frame(width: Self.size, height: Self.size)
         .contentShape(Circle())
         .modifier(Press(onDown: onDown, onUp: onUp))
-        .overlay(alignment: .bottomTrailing) {
+        .overlay(alignment: labelLeading ? .bottomLeading : .bottomTrailing) {
             HStack(alignment: .center, spacing: 4) {
+                if labelLeading { KeyCap(key: key) }
                 Text(verbatim: button.letter).font(PanelFont.print(15))
-                KeyCap(key: key)
+                if !labelLeading { KeyCap(key: key) }
             }
             .foregroundStyle(PanelView.silkscreen)
             .fixedSize()
-            // The leading edge goes 3 points left of the trailing edge of the switch, under its curve.
-            .alignmentGuide(.trailing) { $0[.leading] + 3 }
+            // The label goes 3 points under the curve of the switch, on its outer side.
+            .alignmentGuide(.trailing) { _ in 3 }
+            .alignmentGuide(.leading) { $0.width - 3 }
             .alignmentGuide(.bottom) { $0[.bottom] - 4 }
         }
         .onChange(of: isHeld) { _, held in
@@ -59,10 +65,14 @@ struct FootswitchView: View {
             onUp()
         }
     }
+}
 
-    /// A stomp switch from above, lit from the top left: a hex nut with chamfered corners, the dark gap of the
-    /// bushing and a domed chrome cap. A held cap sits lower and darker.
-    private var knob: some View {
+/// A stomp switch from above, lit from the top left: a hex nut with chamfered corners, the dark gap of the
+/// bushing and a domed chrome cap. A held cap sits lower and darker.
+struct SwitchKnob: View {
+    let isHeld: Bool
+
+    var body: some View {
         ZStack {
             nut
             Circle()
