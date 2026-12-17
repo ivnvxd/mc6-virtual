@@ -51,13 +51,23 @@ final class KeyInput {
                     if !isRepeat { model.down(button, source: .keyboard) }
                     return true
                 }
+                if case .aux(let place) = command {
+                    guard isDown else {
+                        guard model.heldAux[place]?.source == .keyboard else { return false }
+                        model.auxUp(place, source: .keyboard)
+                        return true
+                    }
+                    guard Self.acceptsKeys(model) else { return false }
+                    if !isRepeat { model.auxDown(place, source: .keyboard) }
+                    return true
+                }
                 guard Self.acceptsKeys(model) else { return false }
                 // The up of a function key and a repeat of a held key do nothing, but stay with the app.
                 guard isDown, !isRepeat else { return true }
                 switch command {
                 case .navigate(let step): model.session.navigate(step)
                 case .engage(let preset): model.session.engage(preset: preset)
-                case .pedal, .footswitch: break
+                case .pedal, .footswitch, .aux: break
                 }
                 return true
             }

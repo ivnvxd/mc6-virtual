@@ -1,10 +1,12 @@
 import MC6Core
 import SwiftUI
 
-/// Expression pedal 1 as a small device next to the panel, in the material of the panel: 0 at the bottom and 127
+/// The expression pedal as a small device next to the panel, in the material of the panel: 0 at the bottom and 127
 /// at the top. Like the panel it has a natural size, and `ZoomedPanel` scales it.
 struct PedalView: View {
     @Binding var value: Int
+    /// The expression input that the pedal moves, from 0 (V32).
+    var input = 0
     /// The natural height: the height of the panel.
     let height: CGFloat
     /// The labels of the up key and the down key.
@@ -18,7 +20,7 @@ struct PedalView: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            Text(verbatim: "EXP 1").font(PanelFont.print(10)).tracking(1.2)
+            Text(verbatim: "EXP \(input + 1)").font(PanelFont.print(10)).tracking(1.2)
             track
             // The value as MIDI sends it, and the percentage that screen 3 shows.
             VStack(spacing: 0) {
@@ -72,7 +74,7 @@ struct PedalView: View {
         }
         .frame(width: 26)
         .accessibilityElement()
-        .accessibilityLabel("Expression 1")
+        .accessibilityLabel(Text(verbatim: "Expression \(input + 1)"))
         .accessibilityValue(String(value))
         .accessibilityAdjustableAction { direction in
             switch direction {

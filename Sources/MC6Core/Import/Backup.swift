@@ -19,6 +19,15 @@ public struct Backup: Sendable {
     public let sendToPort: [Int]
     /// Inert bytes and skipped data that the profile allows, with their pointers.
     public let notes: [ImportNote]
+    /// V31: the aux switches of the resistor ladder on Omniport 1. Empty when Omniport 1 has another type.
+    public var auxSwitches: [AuxSwitch] = []
+    /// V32: the expression input (0 to 3) that the pedal of the app moves.
+    public var pedalInput = 0
+
+    /// V31: what aux switch `number` (from 0) does. A switch that the backup does not have does nothing.
+    public func auxFunction(_ number: Int) -> AuxFunction {
+        auxSwitches.first { $0.number == number }?.function ?? .nothing
+    }
 
     /// The switch presets with skipped content, whose bands show the mark.
     public var skippedPresets: Set<PresetAddress> { Set(notes.compactMap(\.address)) }
@@ -35,6 +44,31 @@ public struct Backup: Sendable {
         }
         return counts
     }
+}
+
+/// V31: one switch of the resistor ladder on Omniport 1.
+public struct AuxSwitch: Sendable, Equatable {
+    /// The switch number, from 0. The editor shows it from 1.
+    public let number: Int
+    /// The reading of the calibration menu that tells the switches apart on the hardware.
+    public let triggerValue: Int
+    public let function: AuxFunction
+
+    public init(number: Int, triggerValue: Int, function: AuxFunction) {
+        self.number = number
+        self.triggerValue = triggerValue
+        self.function = function
+    }
+}
+
+/// V31: what an aux switch does.
+public enum AuxFunction: Sendable, Equatable {
+    /// Do Nothing, or a function that the app does not run.
+    case nothing
+    /// A bank or page step. A Bank Jump is `select`: page 1 of its bank.
+    case navigate(NavigationStep)
+    /// Presses a preset (0 to 23) of the shown bank, like its footswitch.
+    case preset(Int)
 }
 
 public struct MessageCounts: Sendable, Equatable {
@@ -296,13 +330,35 @@ struct RawSettings: Decodable {
     let midiEvents: Wrapped<[Wrapped<RawEvent>]>
     /// The editor's Bank Arrangement. The app reads it only for a note (V01), so another shape is no load error.
     let bankArrangement: Lenient<Wrapped<[Wrapped<RawArrangement>]>>?
+    /// V31, V32: the Omniport types and the aux switches. A backup without them, or with another shape, still loads.
+    let omniports: Lenient<Wrapped<[Wrapped<RawOmniport>]>>?
+    let ladder: Lenient<Wrapped<[Wrapped<RawLadderSwitch>]>>?
 
     enum CodingKeys: String, CodingKey {
         case general = "controller_settings"
         case midiChannels = "midi_channels"
         case midiEvents = "midi_events"
         case bankArrangement = "bank_arrangement"
+        case omniports
+        case ladder = "resistor_ladder_aux"
     }
+}
+
+/// One Omniport: what is connected, and the functions of a TRS aux switch.
+struct RawOmniport: Decodable {
+    let portNum: Int
+    let type: Int
+    let fixedSwTip: Int
+    let fixedSwRing: Int
+    let fixedSwTipRing: Int
+}
+
+/// One switch of the resistor ladder. `f2` is the bank of a Bank Jump.
+struct RawLadderSwitch: Decodable {
+    let switchNumber: Int
+    let triggerValue: Int
+    let f1: Int
+    let f2: Int
 }
 
 /// One place of the Bank Arrangement: the bank at that place.

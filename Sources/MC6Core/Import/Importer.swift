@@ -25,11 +25,20 @@ public enum Importer {
     static let unnamedColors = 65...92
     /// The editor's brightness options, 0 (30%) to 7 (100%).
     static let brightnessRange = 0...7
+    /// The Omniport types of the editor that the app reads (V31, V32).
+    static let expressionOmniport = 1
+    static let trsAuxOmniport = 8
+    static let ladderOmniport = 11
+    /// V31: the aux function Bank Jump, and the first of the 24 preset functions, Preset A.
+    static let auxBankJump = 15
+    static let auxFirstPreset = 32
 
     private static let generalPointer = "/data/controller_settings/data/controller_settings/data"
     private static let channelsPointer = "/data/controller_settings/data/midi_channels/data"
     private static let eventsPointer = "/data/controller_settings/data/midi_events/data"
     private static let arrangementPointer = "/data/controller_settings/data/bank_arrangement/data"
+    private static let omniportsPointer = "/data/controller_settings/data/omniports/data"
+    private static let ladderPointer = "/data/controller_settings/data/resistor_ladder_aux/data"
     private static func bankPointer(_ b: Int) -> String { "/data/bankArray/\(b)" }
 
     public static func load(_ data: Data) throws(ImportError) -> Backup {
@@ -59,7 +68,11 @@ public enum Importer {
         // V01: a bank with a message is a production bank, also when the app skips all its messages.
         // The search from them uses only the kept messages: a skipped Bank Jump or Engage is no edge.
         // The other banks have no message, so their presets and flags get no notes.
-        let production = reachableBanks(banks, from: file.data.bankArray.filter(\.hasMessages).map(\.bankNumber))
+        // V31: the bank of an aux Bank Jump is a production bank too.
+        let aux = auxSwitches(file, notes: &notes)
+        let auxBanks = aux.compactMap { if case .navigate(.select(let bank)) = $0.function { bank } else { nil } }
+        let production = reachableBanks(
+            banks, from: file.data.bankArray.filter(\.hasMessages).map(\.bankNumber) + auxBanks.filter(banks.indices.contains))
         notes += skips.filter { production.contains($0.bank) }.map(\.note)
         notes += settingNotes(file, production: production)
         notes += startNotes(file)
@@ -76,7 +89,67 @@ public enum Importer {
             brightnessValue: min(max(general.brightnessValue, brightnessRange.lowerBound), brightnessRange.upperBound),
             showPresetLabels: general.showPresetLabels,
             sendToPort: settings.midiChannels.data.map(\.data.sendToPort),
-            notes: notes)
+            notes: notes,
+            auxSwitches: aux,
+            pedalInput: pedalInput(file))
+    }
+
+    // MARK: - Omniports
+
+    /// The names of the aux functions that the app does not run, for their notes.
+    private static let skippedAuxFunctions = [
+        4: "MIDI Clock Tap Tempo", 5: "Toggle MIDI Clock", 6: "Start MIDI Clock", 7: "Stop MIDI Clock",
+        8: "Toggle Looper Mode", 9: "Enter Looper Mode", 10: "Exit Looper Mode", 11: "Enter Bank Change Mode",
+        12: "Toggle Active Preset",
+    ]
+
+    /// V31: the switches of the resistor ladder, when Omniport 1 has that type. The function numbers are those of
+    /// the Morningstar editor. A function that the app does not run does nothing, with a note (V18).
+    private static func auxSwitches(_ file: RawFile, notes: inout [ImportNote]) -> [AuxSwitch] {
+        let settings = file.data.settings.data
+        let ports = settings.omniports?.value?.data.map(\.data) ?? []
+        for (index, port) in ports.enumerated() where port.type == trsAuxOmniport {
+            if port.fixedSwTip != 0 || port.fixedSwRing != 0 || port.fixedSwTipRing != 0 {
+                notes.append(ImportNote(
+                    pointer: "\(omniportsPointer)/\(index)/data/type",
+                    text: "This Omniport has a TRS aux switch. The app does not run its functions.", kind: .setting))
+            }
+        }
+        guard ports.first(where: { $0.portNum == 0 })?.type == ladderOmniport else { return [] }
+        return (settings.ladder?.value?.data ?? []).enumerated().map { index, wrapped in
+            let raw = wrapped.data
+            let pointer = "\(ladderPointer)/\(index)/data"
+            let function: AuxFunction
+            switch raw.f1 {
+            case 0: function = .nothing
+            case 1: function = .navigate(.bankDown)
+            case 2: function = .navigate(.bankUp)
+            // Toggle Page goes to the next page, like Page Up (V03).
+            case 3, 13: function = .navigate(.pageUp)
+            case 14: function = .navigate(.pageDown)
+            case auxBankJump where (0..<bankCount).contains(raw.f2): function = .navigate(.select(raw.f2))
+            case auxFirstPreset..<auxFirstPreset + presetCount: function = .preset(raw.f1 - auxFirstPreset)
+            default:
+                function = .nothing
+                let name = skippedAuxFunctions[raw.f1] ?? "function \(raw.f1)"
+                notes.append(ImportNote(
+                    pointer: "\(pointer)/f1", text: "The app does not run the aux function \(name). This switch does nothing.",
+                    kind: .setting))
+            }
+            if raw.f1 != auxBankJump, raw.f2 != 0 {
+                notes.append(ImportNote(
+                    pointer: "\(pointer)/f2",
+                    text: "The switch has an unused bank number \(raw.f2 + 1). Only a Bank Jump uses this value.", kind: .unusedValue))
+            }
+            return AuxSwitch(number: raw.switchNumber, triggerValue: raw.triggerValue, function: function)
+        }
+    }
+
+    /// V32: the pedal of the app moves the first Omniport of type Expression. Without one, it moves input 1.
+    private static func pedalInput(_ file: RawFile) -> Int {
+        let ports = file.data.settings.data.omniports?.value?.data.map(\.data) ?? []
+        let input = ports.filter { $0.type == expressionOmniport }.map(\.portNum).min() ?? 0
+        return (0..<expressionCount).contains(input) ? input : 0
     }
 
     // MARK: - Structure

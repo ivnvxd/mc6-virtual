@@ -35,7 +35,7 @@ struct LogView: View {
             }
             .frame(minHeight: 200)
             if let backup = session.backup, let state = session.engine?.state {
-                activeMessages(ExpressionDisplay.selected(input: 0, state, in: backup))
+                activeMessages(ExpressionDisplay.selected(input: backup.pedalInput, state, in: backup), input: backup.pedalInput)
                 if !backup.notes.isEmpty { importNotes(backup.notes, backup) }
             }
         }
@@ -43,9 +43,9 @@ struct LogView: View {
         .frame(minWidth: 560, minHeight: 420, alignment: .topLeading)
     }
 
-    private func activeMessages(_ selected: [String]) -> some View {
+    private func activeMessages(_ selected: [String], input: Int) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Expression 1, active messages").font(.caption.bold())
+            Text(verbatim: "Expression \(input + 1), active messages").font(.caption.bold())
             if selected.isEmpty {
                 Text("None selected").font(.caption).foregroundStyle(.secondary)
             }

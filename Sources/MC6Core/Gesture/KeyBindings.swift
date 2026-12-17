@@ -6,6 +6,11 @@ public enum KeyFunction: String, CaseIterable, Codable, Sendable {
     case bankDown, bankUp, pageDown, pageUp
     case engageI, engageJ, engageK
     case pedalUp, pedalDown
+    /// V33: the seven places of the L-Aux 7: the left side from top to bottom, then the front from left to right.
+    case aux1, aux2, aux3, aux4, aux5, aux6, aux7
+
+    /// The aux functions in the order of their places.
+    public static let auxPlaces: [KeyFunction] = [.aux1, .aux2, .aux3, .aux4, .aux5, .aux6, .aux7]
 
     /// What the key does. Pedal keys stand for both step sizes: Option picks the fine step.
     public var command: KeyCommand {
@@ -26,6 +31,7 @@ public enum KeyFunction: String, CaseIterable, Codable, Sendable {
         case .engageK: .engage(preset: 10)
         case .pedalUp: .pedal(up: true, fine: false)
         case .pedalDown: .pedal(up: false, fine: false)
+        case .aux1, .aux2, .aux3, .aux4, .aux5, .aux6, .aux7: .aux(Self.auxPlaces.firstIndex(of: self)!)
         }
     }
 
@@ -42,12 +48,13 @@ public enum KeyFunction: String, CaseIterable, Codable, Sendable {
 public struct KeyBindings: Equatable, Sendable {
     public private(set) var codes: [KeyFunction: UInt16]
 
-    /// The v2 keys: A S D, Q W E, Z X, [ ], 1 2 3 and the up and down arrows.
+    /// The v2 keys: A S D, Q W E, Z X, [ ], 1 2 3 and the up and down arrows. V33: 4 5 6 and 7 8 9 0 for the aux places.
     public static let defaults = KeyBindings(codes: [
         .switchA: 0x00, .switchB: 0x01, .switchC: 0x02, .switchD: 0x0C, .switchE: 0x0D, .switchF: 0x0E,
         .bankDown: 0x06, .bankUp: 0x07, .pageDown: 0x21, .pageUp: 0x1E,
         .engageI: 0x12, .engageJ: 0x13, .engageK: 0x14,
         .pedalUp: 0x7E, .pedalDown: 0x7D,
+        .aux1: 0x15, .aux2: 0x17, .aux3: 0x16, .aux4: 0x1A, .aux5: 0x1C, .aux6: 0x19, .aux7: 0x1D,
     ])
 
     private init(codes: [KeyFunction: UInt16]) {
@@ -62,6 +69,15 @@ public struct KeyBindings: Equatable, Sendable {
 
     public mutating func clear(_ function: KeyFunction) {
         codes[function] = nil
+    }
+
+    /// Gives each of `functions` that has no key its default key, unless another function has that key.
+    /// A key map that was saved before a function existed gets the key of the new function this way.
+    public mutating func addDefaults(of functions: [KeyFunction]) {
+        for function in functions where codes[function] == nil {
+            guard let code = Self.defaults.codes[function], self.function(for: code) == nil else { continue }
+            codes[function] = code
+        }
     }
 
     public func function(for code: UInt16) -> KeyFunction? {

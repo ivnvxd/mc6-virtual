@@ -58,9 +58,13 @@ final class AppModel {
     let portError: String?
     /// The buttons held now, with the source that holds each. Only that source ends the hold.
     private(set) var held: [Footswitch: InputSource] = [:]
-    /// Expression input 1, 0 to 127. The session does not store the pedal value.
+    /// The aux places held now (V33), with the switch number that each pressed and its source.
+    private(set) var heldAux: [Int: (number: Int, source: InputSource)] = [:]
+    /// The pedal, 0 to 127. It moves the expression input of the backup (V32). The session does not store the value.
     var expression = 0 {
-        didSet { if expression != oldValue { session.moveExpression(input: 0, to: expression) } }
+        didSet {
+            if expression != oldValue { session.moveExpression(input: session.backup?.pedalInput ?? 0, to: expression) }
+        }
     }
     /// A log file that could not be written. A backup that could not be read is in `session.importProblems`.
     var fileError: String?
@@ -208,9 +212,24 @@ final class AppModel {
         session.up(button, source: source)
     }
 
+    /// V33: the aux switch at `place` of the L-Aux 7 went down. Settings says which switch number sits there.
+    func auxDown(_ place: Int, source: InputSource) {
+        guard heldAux[place] == nil, preferences.auxOrder.indices.contains(place) else { return }
+        let number = preferences.auxOrder[place]
+        heldAux[place] = (number, source)
+        session.auxDown(number, source: source)
+    }
+
+    func auxUp(_ place: Int, source: InputSource) {
+        guard let held = heldAux[place], held.source == source else { return }
+        heldAux[place] = nil
+        session.auxUp(held.number, source: source)
+    }
+
     func focusLost() {
         stopPedal()
         held = [:]
+        heldAux = [:]
         session.focusLost()
     }
 

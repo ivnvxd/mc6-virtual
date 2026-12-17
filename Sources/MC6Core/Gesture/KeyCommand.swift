@@ -12,6 +12,8 @@ public struct KeyModifiers: OptionSet, Sendable {
 /// What a key does. Keys go by physical key code (`kVK_*`), so the layout does not matter.
 public enum KeyCommand: Equatable, Sendable {
     case footswitch(Footswitch)
+    /// V33: an aux switch by its place on the L-Aux 7, 0 to 6.
+    case aux(Int)
     case navigate(NavigationStep)
     /// V04: a stored preset of the shown bank, run as a short tap.
     case engage(preset: Int)

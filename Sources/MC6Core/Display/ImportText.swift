@@ -28,6 +28,8 @@ public enum ImportText {
             if parts.count >= 6, let index = Int(parts[5]) {
                 if parts[3] == "midi_channels" { return "MIDI channel \(index + 1)" }
                 if parts[3] == "midi_events" { return "MIDI event \(index + 1)" }
+                if parts[3] == "omniports" { return "Omniport \(index + 1)" }
+                if parts[3] == "resistor_ladder_aux" { return "Aux switch \(index + 1)" }
             }
             return "Controller settings"
         default:
@@ -77,10 +79,13 @@ public enum ImportText {
 
     /// The note lines for the lists and the clipboard. Unused values with the same text join in one line with their
     /// counts, because a backup can have hundreds of them (U01): "114 messages in 8 banks: The Engage has ...".
-    /// Every other note has its own line with its place. Lines keep the order of their first note.
+    /// Every other note has its own line with its place, also an unused value outside the banks.
+    /// Lines keep the order of their first note.
     public static func lines(_ notes: [ImportNote], in backup: Backup) -> [String] {
         var groups: [String: [ImportNote]] = [:]
-        for note in notes where note.kind == .unusedValue { groups[note.text, default: []].append(note) }
+        for note in notes where note.kind == .unusedValue && bank(of: note.pointer) != nil {
+            groups[note.text, default: []].append(note)
+        }
         var lines: [String] = []
         var joined: Set<String> = []
         for note in notes {

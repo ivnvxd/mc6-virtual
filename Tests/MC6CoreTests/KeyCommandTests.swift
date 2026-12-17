@@ -48,7 +48,7 @@ import Testing
 
     @Test("Other keys do nothing")
     func otherKeys() {
-        for key in [kVK_Space, kVK_ANSI_F, kVK_ANSI_4, kVK_LeftArrow, kVK_Return] { #expect(Self.command(key) == nil) }
+        for key in [kVK_Space, kVK_ANSI_F, kVK_ANSI_G, kVK_LeftArrow, kVK_Return] { #expect(Self.command(key) == nil) }
     }
 
     @Test("Each command has the label of its key, for the buttons and the menus")

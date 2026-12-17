@@ -65,6 +65,23 @@ enum Fixture {
     /// The audited backup imported once.
     static func audited() throws -> Backup { try cachedAudited.get() }
 
+    /// The backup of 2026-12-17 with an L-Aux 7 on Omniport 1: seven aux switches, and the pedal on Omniport 2.
+    static let auxURL = url.deletingLastPathComponent()
+        .appendingPathComponent("Morningstar_MC6PRO_All_Banks_Backup_20261217_095519.json")
+
+    private static let cachedAuxData: Result<Data, MissingFile> = {
+        guard let data = FileManager.default.contents(atPath: auxURL.path) else { return .failure(MissingFile(path: auxURL.path)) }
+        return .success(data)
+    }()
+
+    private static let cachedAux: Result<Backup, any Error> = Result { try Importer.load(try auxData()) }
+
+    /// The raw bytes of the L-Aux 7 backup.
+    static func auxData() throws -> Data { try cachedAuxData.get() }
+
+    /// The L-Aux 7 backup imported once.
+    static func aux() throws -> Backup { try cachedAux.get() }
+
     /// One change to an in-memory copy of the fixture JSON, addressed by JSON Pointer.
     enum Edit: Sendable {
         case set(String, Int)

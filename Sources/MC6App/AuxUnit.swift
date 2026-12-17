@@ -1,11 +1,30 @@
+import MC6Core
 import SwiftUI
 
 /// The L-Aux 7 aux switch unit around the panel, at the sizes of the hardware: 254 by 140 mm around the 180 by
 /// 100 mm of the MC6 Pro. A wing with three switches stands left of the panel. In front, a flat strip runs along
-/// the whole width, and below it an angled face holds four switches. The switches have no function, because the app
-/// does not read the Omniport settings of the backup. Shapes only, so `ImageRenderer` draws it.
+/// the whole width, and below it an angled face holds four switches. Each switch runs the function that the backup
+/// gives its switch number (V31), and shows the name of it. Shapes only, so `ImageRenderer` draws it.
 struct AuxUnit: ViewModifier {
     let shown: Bool
+    /// One entry for each place, in the order of `placeNames`. Empty draws seven plain switches.
+    var places: [Place] = []
+    var longPress: Duration = .milliseconds(700)
+    var onDown: (Int) -> Void = { _ in }
+    var onUp: (Int) -> Void = { _ in }
+
+    /// What the switch at one place shows.
+    struct Place {
+        /// The switch number of the resistor ladder at this place, from 0 (V33).
+        let number: Int
+        let label: AuxLabel
+        /// The label of its key; empty when no key presses it.
+        let key: String
+        let isHeld: Bool
+    }
+
+    /// V33: the seven places, in the order of the wiring: down the left side, then along the front.
+    static let placeNames = ["Left top", "Left middle", "Left bottom", "Front 1", "Front 2", "Front 3", "Front 4"]
 
     /// The seam between the unit and the panel.
     static let gap: CGFloat = 4
@@ -37,11 +56,11 @@ struct AuxUnit: ViewModifier {
     private var wingSwitches: some View {
         let left = Self.margin - FootswitchView.size / 2
         return VStack(alignment: .leading, spacing: 0) {
-            auxSwitch.padding(.leading, left)
+            auxSwitch(0).padding(.leading, left)
             Spacer(minLength: 0)
-            auxSwitch.padding(.leading, left + PanelView.pitch / 2)
+            auxSwitch(1).padding(.leading, left + PanelView.pitch / 2)
             Spacer(minLength: 0)
-            auxSwitch.padding(.leading, left)
+            auxSwitch(2).padding(.leading, left)
         }
         .padding(.vertical, 26)
         .frame(width: Self.wing, alignment: .leading)
@@ -51,7 +70,7 @@ struct AuxUnit: ViewModifier {
     /// One switch under each switch column of the panel and one under the left switches of the wing.
     private var faceSwitches: some View {
         HStack(spacing: PanelView.pitch - FootswitchView.size) {
-            ForEach(0..<4, id: \.self) { _ in auxSwitch }
+            ForEach(3..<7, id: \.self) { auxSwitch($0) }
         }
         .padding(.leading, Self.margin - FootswitchView.size / 2)
         // In the middle of the face, above its foot.
@@ -59,14 +78,43 @@ struct AuxUnit: ViewModifier {
         .padding(.bottom, 12)
     }
 
-    private var auxSwitch: some View {
-        ZStack {
-            Circle().fill(Color.black.opacity(0.3)).padding(3)
-            SwitchKnob(isHeld: false)
+    /// The switch at `place`. A left switch has its name under it. A front switch has it above, on the flat strip.
+    @ViewBuilder private func auxSwitch(_ place: Int) -> some View {
+        if places.indices.contains(place) {
+            let state = places[place]
+            let front = place >= 3
+            let runs = !state.label.parts.isEmpty
+            let name = HStack(spacing: 5) {
+                nameText(state.label.parts).font(PanelFont.print(11)).tracking(0.6).lineLimit(1).minimumScaleFactor(0.7)
+                if !state.key.isEmpty { KeyCap(key: state.key) }
+            }
+            .foregroundStyle(PanelView.silkscreen)
+            .frame(maxWidth: front ? 170 : 120, alignment: front ? .center : .leading)
+            .fixedSize()
+            HoldSwitch(isHeld: state.isHeld, longPress: longPress)
+                .contentShape(Circle())
+                .modifier(Press(onDown: { onDown(place) }, onUp: { onUp(place) }))
+                .allowsHitTesting(runs)
+                .overlay(alignment: front ? .top : .bottomLeading) {
+                    // Front: in the middle of the flat strip. Left: close under the switch.
+                    name
+                        // Plain numbers: a guide that reads another guide gets the changed one.
+                        .alignmentGuide(.top) { $0.height + 28 }
+                        .alignmentGuide(.bottom) { _ in -3 }
+                        .alignmentGuide(.leading) { _ in -6 }
+                        .opacity(runs ? 1 : 0)
+                }
+                .help("Aux switch \(state.number + 1): \(state.label.function)")
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: "Aux switch \(state.number + 1), \(state.label.function)"))
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction {
+                    onDown(place)
+                    onUp(place)
+                }
+        } else {
+            HoldSwitch(isHeld: false, longPress: longPress).accessibilityHidden(true)
         }
-        .frame(width: FootswitchView.size, height: FootswitchView.size)
-        .help("This aux switch has no function yet. The app does not read the Omniport settings of the backup.")
-        .accessibilityHidden(true)
     }
 
     /// Matte black plastic, a little darker than the panel. The strip shows the layers of the print. The face is

@@ -44,6 +44,12 @@ final class Preferences {
     var keepOnTop: Bool { didSet { save(keepOnTop, "keepOnTop") } }
     /// The L-Aux 7 aux switch unit shows around the panel.
     var showAux: Bool { didSet { save(showAux, "showAux") } }
+    /// V33: the switch number (from 0) at each of the seven places of the L-Aux 7: the left side from top to
+    /// bottom, then the front from left to right.
+    var auxOrder: [Int] { didSet { save(auxOrder, "auxOrder") } }
+    static let defaultAuxOrder = Array(0..<7)
+    /// The switch numbers of a resistor ladder on the MC6 Pro.
+    static let auxNumbers = 0..<16
     /// Only the panel and the banners show, while a backup is loaded.
     var compact: Bool { didSet { save(compact, "compact") } }
     /// The panel zoom in percent, 70 to 150 in steps of 10.
@@ -85,11 +91,21 @@ final class Preferences {
         startLive = bool("startLive", false)
         keepOnTop = bool("keepOnTop", false)
         showAux = bool("showAux", false)
+        // A stored order must name seven different switches.
+        let order = defaults.array(forKey: "auxOrder") as? [Int] ?? []
+        auxOrder = order.count == Self.defaultAuxOrder.count && Set(order).count == order.count
+            && order.allSatisfy(Self.auxNumbers.contains) ? order : Self.defaultAuxOrder
         compact = bool("compact", false)
         zoomPercent = int("zoomPercent", 100, Self.zoomRange)
         sentHeight = int("sentHeight", 200, Self.sentHeightRange)
         paneHistory = bool("paneHistory", false)
-        keys = defaults.data(forKey: "keyMap").flatMap(KeyBindings.decoded) ?? .defaults
+        var keys = defaults.data(forKey: "keyMap").flatMap(KeyBindings.decoded) ?? .defaults
+        // V33: a key map that was saved before the aux places gets their default keys, once.
+        if !bool("auxKeysAdded", false) {
+            keys.addDefaults(of: KeyFunction.auxPlaces)
+            defaults.set(true, forKey: "auxKeysAdded")
+        }
+        self.keys = keys
         recent = RecentFiles(paths: defaults.stringArray(forKey: "recentFiles") ?? [])
     }
 
@@ -104,6 +120,14 @@ final class Preferences {
     func brightness(_ backup: Backup?) -> Double {
         let percent = customBrightness ? brightnessPercent : 30 + 10 * (backup?.brightnessValue ?? 7)
         return Double(percent) / 100
+    }
+
+    /// V33: puts switch `number` at `place`. The place that had this switch gets the switch that was here.
+    func setAux(_ number: Int, at place: Int) {
+        var order = auxOrder
+        if let other = order.firstIndex(of: number) { order[other] = order[place] }
+        order[place] = number
+        auxOrder = order
     }
 
     /// Zooms in or out by one step, within the range.

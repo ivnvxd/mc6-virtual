@@ -16,21 +16,9 @@ struct FootswitchView: View {
     /// The diameter of the ring around the switch.
     static let size: CGFloat = 76
 
-    /// The hold ring, 0 to 1. Plain `State` storage: with Command Line Tools the `@State` macro has no plugin.
-    private let progress = State(initialValue: 0.0)
-
     var body: some View {
         // The letter and the key of the switch sit at its lower right or lower left, below the print line.
-        ZStack {
-            Circle().fill(Color.black.opacity(0.22)).padding(3)
-            Circle().stroke(Color.white.opacity(0.07), lineWidth: 4)
-            Circle()
-                .trim(from: 0, to: progress.wrappedValue)
-                .stroke(Color.white.opacity(0.85), style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-            SwitchKnob(isHeld: isHeld)
-        }
-        .frame(width: Self.size, height: Self.size)
+        HoldSwitch(isHeld: isHeld, longPress: longPress)
         .contentShape(Circle())
         .modifier(Press(onDown: onDown, onUp: onUp))
         .overlay(alignment: labelLeading ? .bottomLeading : .bottomTrailing) {
@@ -46,6 +34,36 @@ struct FootswitchView: View {
             .alignmentGuide(.leading) { $0.width - 3 }
             .alignmentGuide(.bottom) { $0[.bottom] - 4 }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: key.isEmpty ? "Footswitch \(button.letter)" : "Footswitch \(button.letter), key \(key)"))
+        .accessibilityAddTraits(.isButton)
+        // VoiceOver presses the switch as a short tap.
+        .accessibilityAction {
+            onDown()
+            onUp()
+        }
+    }
+}
+
+/// A switch in its ring. The ring fills to the long-press time while the switch is held.
+struct HoldSwitch: View {
+    let isHeld: Bool
+    let longPress: Duration
+
+    /// The hold ring, 0 to 1. Plain `State` storage: with Command Line Tools the `@State` macro has no plugin.
+    private let progress = State(initialValue: 0.0)
+
+    var body: some View {
+        ZStack {
+            Circle().fill(Color.black.opacity(0.22)).padding(3)
+            Circle().stroke(Color.white.opacity(0.07), lineWidth: 4)
+            Circle()
+                .trim(from: 0, to: progress.wrappedValue)
+                .stroke(Color.white.opacity(0.85), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            SwitchKnob(isHeld: isHeld)
+        }
+        .frame(width: FootswitchView.size, height: FootswitchView.size)
         .onChange(of: isHeld) { _, held in
             if held {
                 progress.wrappedValue = 0
@@ -55,14 +73,6 @@ struct FootswitchView: View {
                 snap.disablesAnimations = true
                 withTransaction(snap) { progress.wrappedValue = 0 }
             }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: key.isEmpty ? "Footswitch \(button.letter)" : "Footswitch \(button.letter), key \(key)"))
-        .accessibilityAddTraits(.isButton)
-        // VoiceOver presses the switch as a short tap.
-        .accessibilityAction {
-            onDown()
-            onUp()
         }
     }
 }

@@ -112,7 +112,16 @@ struct MainWindow: View {
                 onNavigate: { session.navigate($0) },
                 onDown: { model.down($0, source: .mouse) },
                 onUp: { model.up($0, source: .mouse) })
-            .modifier(AuxUnit(shown: preferences.showAux))
+            .modifier(AuxUnit(
+                shown: preferences.showAux,
+                places: preferences.auxOrder.enumerated().map { place, number in
+                    AuxUnit.Place(
+                        number: number, label: AuxDisplay.label(of: number, engine.state, in: backup),
+                        key: KeyCommand.aux(place).label(in: preferences.keys), isHeld: model.heldAux[place] != nil)
+                },
+                longPress: longPress,
+                onDown: { model.auxDown($0, source: .mouse) },
+                onUp: { model.auxUp($0, source: .mouse) }))
             .onGeometryChange(for: CGSize.self, of: \.size) { panelSize.wrappedValue = $0 }
         }
     }
@@ -122,10 +131,11 @@ struct MainWindow: View {
         ZoomedPanel(zoom: zoom) {
             PedalView(
                 value: Binding(get: { model.expression }, set: { model.setPedal($0) }),
+                input: backup.pedalInput,
                 height: naturalHeight,
                 upKey: KeyCommand.pedal(up: true, fine: false).label(in: preferences.keys),
                 downKey: KeyCommand.pedal(up: false, fine: false).label(in: preferences.keys),
-                targets: ExpressionDisplay.selected(input: 0, state, in: backup),
+                targets: ExpressionDisplay.selected(input: backup.pedalInput, state, in: backup),
                 onHover: { model.pedalHovered = $0 })
         }
     }

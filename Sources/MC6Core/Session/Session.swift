@@ -211,6 +211,23 @@ public final class Session {
         recognizer?.up(button, source: source)
     }
 
+    /// V31: aux switch `number` (from 0) went down. A preset function starts a gesture on that preset of the shown
+    /// bank. A bank or page step runs at the down.
+    public func auxDown(_ number: Int, source: InputSource) {
+        guard let backup else { return }
+        switch backup.auxFunction(number) {
+        case .preset:
+            startGroup(pedal: false)
+            if let address = recognizer?.down(.aux(number), source: source) { lastPressed = address }
+        case .navigate(let step): navigate(step)
+        case .nothing: break
+        }
+    }
+
+    public func auxUp(_ number: Int, source: InputSource) {
+        recognizer?.up(.aux(number), source: source)
+    }
+
     public func focusLost() {
         recognizer?.focusLost()
     }

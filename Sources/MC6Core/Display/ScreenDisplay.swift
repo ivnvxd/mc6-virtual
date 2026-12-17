@@ -48,7 +48,8 @@ public enum ScreenDisplay {
             } ?? [],
             [NamePart.parts(bank.name)],
             [
-                [.text("EXP 1: \(Int((Double(expression) * 100 / 127).rounded()))%")],
+                // V32: the input that the pedal moves.
+                [.text("EXP \(backup.pedalInput + 1): \(Int((Double(expression) * 100 / 127).rounded()))%")],
                 [.text("B\(String(format: "%03d", state.bank + 1)) PG\(state.page + 1)")],
             ],
         ]
@@ -71,6 +72,16 @@ public enum ScreenDisplay {
         }
     }
 
+    /// The name that a preset shows now: the temporary name (U09), else the toggle name at Position 2, else the
+    /// short name.
+    static func name(of address: PresetAddress, _ state: RuntimeState, in backup: Backup) -> String {
+        let preset = backup.banks[address.bank].presets[address.preset]
+        let toggle = state.name(.toggle, of: address, stored: preset.toggleName)
+        return state.names[NameKey(address: address, kind: .current)]
+            ?? (state[position: address] == .two && !toggle.isEmpty
+                ? toggle : state.name(.short, of: address, stored: preset.shortName))
+    }
+
     private static func band(
         _ button: Footswitch, _ state: RuntimeState, _ backup: Backup, _ showLetters: Bool, _ skipped: Set<PresetAddress>
     ) -> Band {
@@ -78,9 +89,7 @@ public enum ScreenDisplay {
         let bank = backup.banks[address.bank]
         let preset = bank.presets[address.preset]
         let position = state[position: address]
-        let toggle = state.name(.toggle, of: address, stored: preset.toggleName)
-        let name = state.names[NameKey(address: address, kind: .current)]
-            ?? (position == .two && !toggle.isEmpty ? toggle : state.name(.short, of: address, stored: preset.shortName))
+        let name = name(of: address, state, in: backup)
         let colors = state.colors[address] ?? (position == .two ? preset.toggleColors : preset.colors)
         var text = Palette.color(colors.text)
         var background = Palette.color(colors.background)

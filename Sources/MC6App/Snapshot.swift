@@ -96,7 +96,11 @@ enum Snapshot {
             brightness: Double(brightness) / 100, held: held, longPress: .milliseconds(700), mode: ActivityMode(mode),
             modeLabel: modeLabel ? ModeText.label(mode) : nil, flash: flash,
             page: state.page, pageCount: backup.banks[state.bank].pageCount)
-            .modifier(AuxUnit(shown: aux))
+            .modifier(AuxUnit(
+                shown: aux,
+                places: Preferences.defaultAuxOrder.map {
+                    AuxUnit.Place(number: $0, label: AuxDisplay.label(of: $0, state, in: backup), key: "", isHeld: false)
+                }))
         }
             .padding(24)
             .background(transparent ? Color.clear : Color(white: 0.93))

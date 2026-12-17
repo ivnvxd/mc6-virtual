@@ -63,10 +63,18 @@ struct SettingsView: View {
             }
             Section {
                 Toggle("Show the L-Aux 7 aux switches", isOn: $preferences.showAux)
+                // V33: which switch of the resistor ladder sits at each place.
+                ForEach(AuxUnit.placeNames.indices, id: \.self) { place in
+                    Picker(AuxUnit.placeNames[place], selection: auxNumber(at: place)) {
+                        ForEach(auxChoices, id: \.self) { Text(verbatim: auxTitle($0)).tag($0) }
+                    }
+                }
+                Button("Restore the Default Order") { preferences.auxOrder = Preferences.defaultAuxOrder }
+                    .disabled(preferences.auxOrder == Preferences.defaultAuxOrder)
             } header: {
                 Text("Aux switches")
             } footer: {
-                Text("The seven switches have no function yet. The app does not read the Omniport settings of the backup.")
+                Text("The backup gives each aux switch a trigger value and a function, but not its place on the unit. Choose the switch that sits at each place. A switch that you move changes places with the switch that was there.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -161,7 +169,27 @@ struct SettingsView: View {
         case .engageK: "Preset K"
         case .pedalUp: "Pedal Up"
         case .pedalDown: "Pedal Down"
+        case .aux1, .aux2, .aux3, .aux4, .aux5, .aux6, .aux7:
+            "Aux " + AuxUnit.placeNames[KeyFunction.auxPlaces.firstIndex(of: function)!].lowercased()
         }
+    }
+
+    private func auxNumber(at place: Int) -> Binding<Int> {
+        Binding(get: { preferences.auxOrder[place] }, set: { preferences.setAux($0, at: place) })
+    }
+
+    /// The first seven switches, the switches of the places and each switch that has a function in the backup.
+    private var auxChoices: [Int] {
+        let used = model.session.backup?.auxSwitches.filter { $0.function != .nothing }.map(\.number) ?? []
+        return Set(Preferences.defaultAuxOrder + preferences.auxOrder + used).filter(Preferences.auxNumbers.contains).sorted()
+    }
+
+    /// "Switch 3, trigger 23: Preset P", or only the number without an aux switch in the backup.
+    private func auxTitle(_ number: Int) -> String {
+        guard let aux = model.session.backup?.auxSwitches.first(where: { $0.number == number }) else {
+            return "Switch \(number + 1)"
+        }
+        return "Switch \(number + 1), trigger \(aux.triggerValue): \(AuxDisplay.text(aux.function))"
     }
 
     private func milliseconds(_ title: String, _ value: Binding<Int>, _ range: ClosedRange<Int>, step: Int) -> some View {

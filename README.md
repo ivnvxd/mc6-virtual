@@ -99,11 +99,25 @@ A Bank Jump, Bank Up or Bank Down waits for the end of the press, as on the MC6 
 
 ### Expression pedal
 
-The pedal next to the panel is expression input 1. It shows the value from 0 to 127 and as a percentage, as screen 3 does. Hold the pointer over the pedal to see which messages it sends in the shown bank. If the pedal sends nothing there, the level is dim. The pedal sends nothing until you move it. At start, every message of the input is active, as on the MC6 Pro after power-on. A Select Expression message then chooses which messages the pedal sends. You can move the pedal in three ways:
+The pedal next to the panel is the first Omniport that the backup sets to Expression. That is expression input 1 in most backups, and input 2 when an aux switch unit uses Omniport 1. The pedal and screen 3 name the input, for example EXP 2. It shows the value from 0 to 127 and as a percentage, as screen 3 does. Hold the pointer over the pedal to see which messages it sends in the shown bank. If the pedal sends nothing there, the level is dim. The pedal sends nothing until you move it. At start, every message of the input is active, as on the MC6 Pro after power-on. A Select Expression message then chooses which messages the pedal sends. You can move the pedal in three ways:
 
 - Drag the level of the pedal.
 - Scroll over the pedal with a mouse wheel or a trackpad. Up raises the value, whatever the natural scrolling setting is.
 - Press ↑ or ↓. A press moves one arrow step. If you hold the key, the pedal sweeps from 0 to 127 in the hold sweep time, 1 second by default. With Option, the step is the fine step and the sweep is 4 times slower.
+
+### Aux switches
+
+The app runs the aux switches of a resistor ladder on Omniport 1, for example a Pedalnetics L-Aux 7. Set Omniport 1 to "Resistor Ladder Aux Switch" in the editor and give each switch a function. The app reads these functions from the backup:
+
+- Preset A to X. The switch presses that preset of the shown bank like a footswitch, with tap, long press and double tap. It also presses a preset on a page that the bank hides with its page limit.
+- Bank Jump. The switch goes to page 1 of the bank and runs its On Enter Bank messages.
+- Bank Down, Bank Up, Toggle Page, Page Up and Page Down.
+
+Other functions, such as MIDI Clock Tap Tempo, do nothing and get a note.
+
+Turn on "Show the L-Aux 7 aux switches" in Settings to see the unit around the panel: three switches at the left and four in front. Each switch shows the name of what it runs in the shown bank, and its key. Click a switch to press it. The keys 4, 5 and 6 press the left switches from top to bottom, and 7, 8, 9 and 0 press the front switches from left to right. The keys work also while the unit is hidden.
+
+The backup gives each switch a number, a trigger value and a function, but not its place on the unit. At the start, switch 1 is at the top left, the numbers go down the left side and then along the front. If your unit has another order, choose the switch of each place in Settings.
 
 ### Reset
 
@@ -148,6 +162,7 @@ Each change applies at once, except the port names. Settings has two tabs, Gener
 | Screen brightness | from the backup | custom 30 to 100% |
 | Switch letters on screens | from the backup | on, off |
 | Show the L-Aux 7 aux switches | off | |
+| The aux switch at each of the 7 places | switches 1 to 7 in order | a switch of the ladder |
 | Keep log entries | 10,000 | 1,000 to 100,000 |
 | Port names | MC6 Virtual 1, MC6 Virtual 2 | applied at the next launch |
 | Open the last backup at launch | on | |
@@ -207,8 +222,9 @@ A file that is not an MC6 Pro All Banks backup does not load.
 - The Program Change send types that use the last sent PC number are skipped.
 - The app has no MIDI input and no MIDI Thru.
 - The key labels follow a US keyboard layout. The keys work on any layout.
-- Only expression input 1 has a pedal.
-- Settings can show a Pedalnetics L-Aux 7 around the panel: three switches at the left and four in front. The app only draws these switches. They run nothing, because the app does not read the Omniport settings of the backup.
+- The app has one pedal, for the first Omniport of type Expression. The other expression inputs have no pedal.
+- The app draws the aux switches as an L-Aux 7 with seven places. A ladder with more switches runs only the seven that have a place. TRS aux switches do not run.
+- The order of the aux switches on the unit is a guess, because no document gives it. You can change it in Settings.
 - The app has no Shift function, and it does not show Shift names or colors. A Preset Rename of a Shift name is skipped.
 - Of the bank messages, only Engage Preset On Enter Bank runs. On Exit Bank and the page events are skipped.
 - MIDI Clock Tap shows the tempo on screen 3, but the app sends no MIDI clock.
